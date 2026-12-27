@@ -45,6 +45,8 @@
       let started = ISO8601DateFormatter().string(from: Date())
       let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         .filter { $0.activationState == .foregroundActive }.flatMap(\.windows)
+        // SnapshotWindow requires positive, finite dimensions, including for hidden windows.
+        .filter { !$0.bounds.isEmpty && $0.bounds.width.isFinite && $0.bounds.height.isFinite }
         .sorted { $0.isKeyWindow && !$1.isKeyWindow }
       var nodes: [SnapshotNode] = []
       var resources: [ViewinProtocol.ImageResource] = []

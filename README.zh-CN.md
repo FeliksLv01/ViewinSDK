@@ -4,6 +4,8 @@
 
 iOS / Android 布局采集 SDK，与 Viewin macOS 客户端独立维护。
 
+SwiftPM 中的 macOS 平台声明供桌面端使用共享的 `ViewinProtocol` 和 `ViewinTransport`。当前采集入口依赖 UIKit，尚不支持原生 macOS AppKit 或 SwiftUI 应用。
+
 ```text
 Package.swift          # SwiftPM 入口，无第三方依赖
 ios/

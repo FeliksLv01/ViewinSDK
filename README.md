@@ -4,6 +4,8 @@ English · [简体中文](README.zh-CN.md)
 
 Read-only UI capture for **UIKit, SwiftUI, Android View / XML, and Jetpack Compose**. Use it with the [Viewin](https://github.com/FeliksLv01/Viewin) macOS inspector and its bundled CLI to inspect your own apps, or capture snapshots for AI agents without opening the desktop app.
 
+The macOS deployment target lets the desktop inspector use `ViewinProtocol` and `ViewinTransport`. The Apple capture API requires UIKit. Native macOS AppKit and SwiftUI targets are unsupported.
+
 > Early development. Android Maven artifacts are hosted in this public GitHub repository; SwiftPM can use the `0.1.0` tag. The desktop repository may require access while its public release is being prepared.
 
 ## Capabilities

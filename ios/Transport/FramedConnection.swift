@@ -73,12 +73,15 @@ public struct TransportError: Error, LocalizedError, Sendable {
     }
   }
   public func receive() async throws -> Data {
+    try await receive(maximumBytes: 256_000_000)
+  }
+  public func receive(maximumBytes: UInt32) async throws -> Data {
     let connection = self.connection
     return try await withTaskCancellationHandler {
       let header = try await read(4)
       let count = header.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
       // Per-frame safety budget, independent of the removed 20 MB archive restriction.
-      guard count > 0, count <= 256_000_000 else { throw TransportError("消息长度无效。") }
+      guard count > 0, count <= min(maximumBytes, 256_000_000) else { throw TransportError("消息长度无效。") }
       return try await read(Int(count))
     } onCancel: {
       connection.cancel()

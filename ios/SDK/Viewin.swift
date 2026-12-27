@@ -18,7 +18,9 @@
       SwiftUIRuntime.prepare()
       let instance = try InspectionServer(port: port, buildType: buildType)
       server = instance
-      instance.start()
+      instance.start { [weak instance] in
+        if server === instance { stop() }
+      }
     }
     public static func stop() {
       server?.stop()
@@ -29,6 +31,7 @@
   @MainActor private final class InspectionServer {
     private let listener: NWListener
     private let collector: UIKitCollector
+    private var stopped = false
     private var isCapturing = false
     private var clients: [UUID: (FramedConnection, Task<Void, Never>)] = [:]
     init(port: UInt16, buildType: ViewinBuildType) throws {
@@ -38,13 +41,17 @@
         host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!)
       listener = try NWListener(using: parameters)
     }
-    func start() {
+    func start(onFailure: @escaping @MainActor @Sendable () -> Void) {
+      listener.stateUpdateHandler = { state in
+        if case .failed = state { Task { @MainActor in onFailure() } }
+      }
       listener.newConnectionHandler = { [weak self] connection in
         Task { @MainActor in self?.accept(connection) }
       }
       listener.start(queue: .main)
     }
     func stop() {
+      stopped = true
       listener.cancel()
       for (connection, task) in clients.values {
         task.cancel()
@@ -53,7 +60,7 @@
       clients.removeAll()
     }
     private func accept(_ incoming: NWConnection) {
-      guard clients.count < 4 else {
+      guard !stopped, clients.count < 4 else {
         incoming.cancel()
         return
       }
@@ -73,7 +80,7 @@
         do {
           try await connection.start()
           let request = try JSONDecoder().decode(
-            InspectionRequest.self, from: await connection.receive())
+            InspectionRequest.self, from: await connection.receive(maximumBytes: 64 * 1024))
           guard request.service == InspectionWire.service, request.version == InspectionWire.version
           else {
             throw TransportError("不兼容的 Viewin 协议。")
