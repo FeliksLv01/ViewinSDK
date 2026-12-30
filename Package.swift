@@ -14,5 +14,6 @@ let package = Package(
     .target(name: "ViewinProtocol", path: "ios/Protocol"),
     .target(name: "ViewinTransport", path: "ios/Transport"),
     .target(name: "ViewinSDK", dependencies: ["ViewinProtocol", "ViewinTransport"], path: "ios/SDK"),
+    .testTarget(name: "ViewinMacTests", dependencies: ["ViewinSDK", "ViewinProtocol"]),
   ]
 )

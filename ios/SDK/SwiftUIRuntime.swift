@@ -1,8 +1,17 @@
-#if canImport(UIKit)
-import UIKit
+#if canImport(UIKit) || os(macOS)
+import Foundation
 import SwiftUI
-import ObjectiveC.runtime
 import ViewinProtocol
+#if os(macOS)
+import AppKit
+typealias HostingPlatformView = NSView
+typealias HostingPlatformWindow = NSWindow
+#else
+import UIKit
+import ObjectiveC.runtime
+typealias HostingPlatformView = UIView
+typealias HostingPlatformWindow = UIWindow
+#endif
 
 @MainActor enum SwiftUIRuntime {
   struct Capture {
@@ -22,18 +31,22 @@ import ViewinProtocol
     setenv("SWIFTUI_VIEW_DEBUG", "31", 0)
   }
 
-  static func isHostingView(_ view: UIView) -> Bool {
+  static func isHostingView(_ view: HostingPlatformView) -> Bool {
+    #if os(macOS)
+    return view is any SwiftUIHostingInspection
+    #else
     var current: AnyClass? = type(of: view)
     while let type = current {
       if NSStringFromClass(type).contains("_UIHostingView") { return true }
       current = class_getSuperclass(type)
     }
     return false
+    #endif
   }
 
-  static func capture(_ view: UIView, maxDepth: Int = 112) -> Capture {
+  static func capture(_ view: HostingPlatformView, maxDepth: Int = 112) -> Capture {
     guard canAttemptInspection else {
-      return .init(nodes: [], reason: "SwiftUI runtime inspection currently supports iOS 27.", truncated: false)
+      return .init(nodes: [], reason: "SwiftUI runtime inspection currently supports iOS 27 and macOS 27.", truncated: false)
     }
     guard let host = view as? any SwiftUIHostingInspection else {
       return .init(nodes: [], reason: "此宿主未提供可读取的 SwiftUI 调试入口。", truncated: false)
@@ -56,7 +69,13 @@ import ViewinProtocol
   func viewinDebugData() -> [_ViewDebug.Data]
 }
 
+#if os(macOS)
+extension NSHostingView: SwiftUIHostingInspection {
+  func viewinDebugData() -> [_ViewDebug.Data] { _viewDebugData() }
+}
+#else
 extension _UIHostingView: SwiftUIHostingInspection {
   func viewinDebugData() -> [_ViewDebug.Data] { _viewDebugData() }
 }
+#endif
 #endif

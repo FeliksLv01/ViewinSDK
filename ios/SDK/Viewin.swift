@@ -1,5 +1,11 @@
-#if canImport(UIKit)
-  import UIKit
+#if canImport(UIKit) || os(macOS)
+  import Foundation
+  #if os(macOS)
+    private typealias PlatformCollector = AppKitCollector
+  #else
+    import UIKit
+    private typealias PlatformCollector = UIKitCollector
+  #endif
   import Network
   import ViewinProtocol
   import ViewinTransport
@@ -30,12 +36,12 @@
 
   @MainActor private final class InspectionServer {
     private let listener: NWListener
-    private let collector: UIKitCollector
+    private let collector: PlatformCollector
     private var stopped = false
     private var isCapturing = false
     private var clients: [UUID: (FramedConnection, Task<Void, Never>)] = [:]
     init(port: UInt16, buildType: ViewinBuildType) throws {
-      collector = UIKitCollector(buildType: buildType)
+      collector = PlatformCollector(buildType: buildType)
       let parameters = NWParameters.tcp
       parameters.requiredLocalEndpoint = .hostPort(
         host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!)
@@ -93,11 +99,13 @@
                   id: request.id, target: collector.target, imageIds: previews.map { $0.0 })))
             for (_, bytes) in previews { try await connection.send(bytes) }
           } else if request.method == "capture" {
+            #if canImport(UIKit)
             guard UIApplication.shared.applicationState == .active else {
               try await connection.send(
                 JSONEncoder().encode(InspectionResponse(id: request.id, error: "请将目标 App 切到前台。")))
               return
             }
+            #endif
             guard !isCapturing else {
               try await connection.send(
                 JSONEncoder().encode(InspectionResponse(id: request.id, error: "已有采集任务正在进行。")))
@@ -106,6 +114,13 @@
             isCapturing = true
             defer { isCapturing = false }
             let capture = collector.capture()
+            #if os(macOS)
+            guard !capture.snapshot.windows.isEmpty else {
+              try await connection.send(
+                JSONEncoder().encode(InspectionResponse(id: request.id, error: "请打开目标 App 的窗口并取消最小化。")))
+              return
+            }
+            #endif
             let ids = capture.snapshot.images.map(\.id)
             try await connection.send(
               JSONEncoder().encode(

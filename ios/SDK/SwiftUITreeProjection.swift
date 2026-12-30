@@ -1,5 +1,5 @@
-#if canImport(UIKit)
-import UIKit
+#if canImport(UIKit) || os(macOS)
+import Foundation
 import ViewinProtocol
 
 /// Projects runtime implementation details into a view tree. Wrapper paths stay

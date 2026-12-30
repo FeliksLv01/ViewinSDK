@@ -2,26 +2,34 @@
 
 English · [简体中文](README.zh-CN.md)
 
-Read-only UI capture for **UIKit, SwiftUI, Android View / XML, and Jetpack Compose**. Use it with the [Viewin](https://github.com/FeliksLv01/Viewin) macOS inspector and its bundled CLI to inspect your own apps, or capture snapshots for AI agents without opening the desktop app.
+Read-only UI capture for **AppKit, UIKit, SwiftUI, Android View / XML, and Jetpack Compose**. Use it with the [Viewin](https://github.com/FeliksLv01/Viewin) macOS inspector and its bundled CLI to inspect your own apps, or capture snapshots for AI agents without opening the desktop app.
 
-The macOS deployment target lets the desktop inspector use `ViewinProtocol` and `ViewinTransport`. The Apple capture API requires UIKit. Native macOS AppKit and SwiftUI targets are unsupported.
-
-> Early development. Android Maven artifacts are hosted in this public GitHub repository; SwiftPM can use the `0.1.0` tag. The desktop repository may require access while its public release is being prepared.
+> For macOS and iOS, use SwiftPM version `0.2.0`. Android Maven artifacts remain at `0.1.0` in this public GitHub repository.
 
 ## Capabilities
 
 | Framework | Capture support | Current limits |
 | --- | --- | --- |
+| AppKit | Visible windows, content view hierarchies, identifiers, geometry, basic control properties and subtree images | Some effects and external rendering surfaces may be missing |
 | UIKit | View / Layer hierarchy, geometry, properties, images, constraints, gestures, control events, and list positions | Some system and hardware rendering effects cannot be reproduced |
-| SwiftUI | Logical tree, recognized modifiers and static gestures, Display List / CALayer associations | Private runtime integration currently tested on the iOS 27 simulator; some logical-to-layer associations use explicitly marked geometry inference |
+| SwiftUI on macOS | Logical hierarchy, layout and CALayer textures on macOS 27 | Text and image leaves use real textures only for unique type and geometry matches. Other nodes may use composite crops. AppKit hosts remain available on other versions |
+| SwiftUI on iOS | Logical tree, recognized modifiers and static gestures, Display List / CALayer associations | Private runtime integration currently tested on the iOS 27 simulator; some logical-to-layer associations use explicitly marked geometry inference |
 | Android View / XML | View hierarchy, properties, images, resource IDs, RecyclerView / AdapterView metadata | No XML source navigation; only attached list items are captured |
 | Jetpack Compose | Composition, layout, modifiers, parameters, and semantics in Debug; semantics fallback in Release | Tested with Compose UI / tooling-data 1.10.6; only placed Lazy items; no independent drawing-layer textures |
 
 All inspection is read-only. Capturing does not invoke actions or modify properties. Missing data and partial results are reported in snapshot capabilities rather than presented as complete captures. Details are available in the [Chinese SDK guide](README.zh-CN.md) and [Android guide](android/README.md).
 
+## macOS
+
+Requires **macOS 15+**. In Xcode, add `https://github.com/FeliksLv01/ViewinSDK` as a Swift package, choose version `0.2.0` and select **ViewinSDK**. For sandboxed apps, enable **Incoming Connections (Server)** under App Sandbox. In development builds, call `try Viewin.start(buildType: .debug)` on the main actor before creating the first SwiftUI host, for example in your SwiftUI app's initializer. Call `Viewin.stop()` to stop listening.
+
+On macOS 27, Viewin reads the SwiftUI renderer from `NSHostingView`, including SwiftUI window hosts. The `swiftuiRendering` branch contains captured layer images. A `renderedByGeometry` link indicates an inferred match. Check `swiftui.logicalLayerImages` for the number of logical leaves using real layer textures.
+
+Keep a window visible and unminimized. The app may be inactive. Coordinates use points from the top left of the window content area. Mac apps and iOS simulators share local ports. Select distinct ports in `48721...48726` for automatic discovery. Launch [ViewinMacDemo](examples/macos/ViewinMacDemo.xcodeproj) and run `viewin --port 48726 --output demo.viewin` to try a capture. Run `swift test` for the macOS tests.
+
 ## iOS
 
-Requires **iOS 15+**. In Xcode, add `https://github.com/FeliksLv01/ViewinSDK` as a Swift package and select the **ViewinSDK** product. Select version `0.1.0` or use a local checkout for development.
+Requires **iOS 15+**. In Xcode, add `https://github.com/FeliksLv01/ViewinSDK` as a Swift package and select the **ViewinSDK** product. Select version `0.2.0` or use a local checkout for development.
 
 Start before creating the first SwiftUI host when inspecting SwiftUI:
 
@@ -86,6 +94,7 @@ Compose Debug collection enables inspector data before compositions are created.
 
 The SDK listens only on `127.0.0.1:48721` by default. Data is captured on request. Use Viewin or its CLI to discover apps and save a `.viewin` snapshot or export JSON and images.
 
+- **Local macOS app:** direct connection to the SDK while a window is visible.
 - **iOS simulator:** direct local connection, verified.
 - **Android emulator:** ADB forwarding, verified. Start the local ADB server using Android Studio or `adb start-server` first.
 - **Android USB:** implemented, requires USB debugging authorization; physical-device validation is pending.
@@ -98,11 +107,12 @@ The CLI can discover and capture apps without opening Viewin. Install its agent 
 ```text
 Package.swift       # SwiftPM entry point; no third-party Swift dependencies
 ios/
-  SDK/              # UIKit / SwiftUI capture
+  SDK/              # AppKit / UIKit / SwiftUI capture
   Protocol/         # Shared Swift models
   Transport/        # Length-prefixed Network transport
 android/            # SDK, optional Compose module, protocol, and demo
 protocol/           # JSON schema and contract fixtures
+examples/macos/     # Sandboxed AppKit / SwiftUI demo
 examples/ios/       # UIKit / SwiftUI demo and tests
 ```
 
@@ -117,7 +127,7 @@ The wire service identifier is `app.viewin.inspection`. Use matching desktop and
 
 ## Releases
 
-[GitHub Releases](https://github.com/FeliksLv01/ViewinSDK/releases) contains version notes and SDK artifact backups. SwiftPM can use the `0.1.0` tag. Android `0.1.0` remains available from the public GitHub Maven repository described above.
+[GitHub Releases](https://github.com/FeliksLv01/ViewinSDK/releases) contains version notes and SDK artifact backups. SwiftPM can use the `v0.2.0` tag. Android `0.1.0` remains available from the public GitHub Maven repository described above.
 
 Maven Central publishing is being prepared for `0.1.1`. **It has not been published to Central yet.** Keep the existing repository configuration until Central downloads are verified. Publisher setup and release automation are documented in [CONTRIBUTING.md](CONTRIBUTING.md).
 

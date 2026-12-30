@@ -1,0 +1,20 @@
+name: ViewinMacDemo
+packages:
+  ViewinSDK:
+    path: ../..
+targets:
+  ViewinMacDemo:
+    type: application
+    platform: macOS
+    deploymentTarget: '15.0'
+    sources: [Sources]
+    dependencies:
+      - package: ViewinSDK
+        product: ViewinSDK
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.viewin.mac-demo
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: '6.0'
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_INCOMING_NETWORK_CONNECTIONS: YES

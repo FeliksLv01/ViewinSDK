@@ -163,7 +163,7 @@ public struct SnapshotWindow: Codable, Sendable, Equatable, Identifiable {
   public let id: String
   public let title: String
   public let size: LayoutSize
-  /// Logical units: points on iOS, dp on Android. Geometry is window-relative.
+  /// Logical units: points on iOS and macOS, dp on Android. Geometry is window-relative.
   public let unit: String
   public let pixelsPerUnit: Double
   public let rootNodeIds: [String]

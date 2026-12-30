@@ -1,5 +1,5 @@
-#if canImport(UIKit)
-import UIKit
+#if canImport(UIKit) || os(macOS)
+import Foundation
 import ViewinProtocol
 
 /// Version-scoped decoder for the system's debug representation, never a mirror of View.body.
@@ -41,6 +41,11 @@ import ViewinProtocol
     func translation(_ value: Any?) -> CGPoint? {
       guard let transform = value as? [String: Any], let items = transform["items"] as? [[String: Any]] else { return nil }
       var offset = pair(transform["positionAdjustment"]) ?? .zero
+      #if os(macOS)
+      // NSHostingView positions already include this adjustment. Undo it before
+      // applying the transform's translations to avoid shifting nested stacks twice.
+      offset = CGPoint(x: -offset.x, y: -offset.y)
+      #endif
       for item in items {
         if item.isEmpty { continue }
         if let delta = pair(item["translation"]) {
@@ -107,7 +112,7 @@ import ViewinProtocol
           "handlerType": .string("gesture"), "origin": .string("swiftuiRuntime"), "typeName": .string(type),
           "gestureType": .string(gestureTypes.isEmpty ? name : gestureTypes.joined(separator: ", ")),
           "composition": .string(composition.isEmpty ? "未提供" : composition.joined(separator: ", ")),
-          "handlerDescription": .string("Swift 闭包，无法按 UIKit Target/Action 枚举"),
+          "handlerDescription": .string("Swift 闭包，无法按 Target/Action 枚举"),
         ])
         properties.append(property("eventHandlers", "手势", .array([handler])))
       }

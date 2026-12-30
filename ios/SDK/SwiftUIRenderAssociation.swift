@@ -1,4 +1,4 @@
-#if canImport(UIKit)
+#if canImport(UIKit) || os(macOS)
 import ViewinProtocol
 
 /// Conservative fallback when the runtime omits a logical node's Display List IDs.
